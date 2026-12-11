@@ -43,19 +43,74 @@ class HashMap:
             self._resize()
 
     def get(self, key):
-        pass
+        index = self._hash(key)
+        bucket = self._buckets[index]
+
+        current = bucket.head
+
+    # 해당 버킷에서 key를 탐색
+        while current is not None:
+            if current.data[0] == key:
+                return current.data[1]
+            current = current.next
+        return None
 
     def remove(self, key):
-        pass
+        index = self._hash(key)
+        bucket = self._buckets[index]
+
+        current = bucket.head
+
+        while current is not None:
+            if current.data[0] == key:
+                # 연결 리스트에서 노드 삭제
+                bucket.remove_node(current)
+                # 해시맵의 _size 감소
+                self._size -= 1
+                # True 반환
+                return True
+
+            current = current.next
+
+        return False
 
     def contains(self, key):
-        pass
+        return self.get(key) is not None
 
     def keys(self):
-        pass
+        result = []
+
+        for bucket in self._buckets:
+            current = bucket.head
+
+            while current is not None:
+                # result에 key 추가
+                result.append(current.data[0])
+                # 다음 노드로 이동
+                current = current.next
+
+        return result
 
     def size(self):
         return self._size
 
     def _resize(self):
-        pass
+        old_buckets = self._buckets
+
+        self._capacity *= 2
+
+        self._buckets = [
+            DoublyLinkedList()
+            for _ in range(self._capacity)
+        ]
+
+        for bucket in old_buckets:
+            current = bucket.head
+
+            while current is not None:
+                key, value = current.data
+
+                index = self._hash(key)
+                self._buckets[index].insert_back((key, value))
+
+                current = current.next
