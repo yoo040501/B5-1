@@ -2,6 +2,8 @@ from .linked_list import DoublyLinkedList
 
 
 class HashMap:
+    """체이닝 방식으로 해시 충돌을 해결하는 해시맵."""
+
     def __init__(self, capacity=8):
         self._capacity = capacity
         self._size = 0
@@ -43,6 +45,14 @@ class HashMap:
             self._resize()
 
     def get(self, key):
+        """
+        키에 해당하는 값을 반환한다.
+        키가 존재하지 않으면 None을 반환한다.
+
+        시간복잡도: 평균 O(1), 최악 O(N)
+        (키 길이가 일정하다고 가정)
+        """
+         
         index = self._hash(key)
         bucket = self._buckets[index]
 
