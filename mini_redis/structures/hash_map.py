@@ -40,7 +40,7 @@ class HashMap:
         bucket.insert_back((key, value))
         self._size += 1
 
-        # 로드 팩터 확인
+        # 로드 팩터 확인 - 전체 버킷 개수 대비 저장된 데이터 개수의 비율
         if self._size / self._capacity > self._load_factor:
             self._resize()
 
