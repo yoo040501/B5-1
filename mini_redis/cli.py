@@ -3,6 +3,7 @@ from .server import MiniRedis
 
 
 def run():
+    """하나의 저장소를 유지하면서 종료 요청이 들어올 때까지 명령을 읽고 실행 결과를 출력한다."""
     redis = MiniRedis()
 
     while True:
@@ -15,6 +16,7 @@ def run():
             if line.strip().lower() in ("exit", "quit"):
                 break
 
+            # 따옴표 안의 공백은 하나의 인자에 포함한다.
             tokens = shlex.split(line)
 
             if not tokens:
@@ -32,6 +34,8 @@ def run():
 
 
 def execute(redis, tokens):
+    """파싱된 명령과 인자를 검증하고 실행 결과를 Redis 형식의 문자열로 반환한다."""
+    # 키와 값의 대소문자는 사용자가 입력한 그대로 보존한다.
     cmd = tokens[0].upper()
     args = tokens[1:]
 
@@ -135,10 +139,10 @@ def _wrong_args(cmd):
 
 
 def _parse_int(value):
+    """부호 있는 64비트 정수로 변환하고, 변환에 실패하거나 범위를 벗어나면 None을 반환한다."""
     try:
         number = int(value)
 
-        # 64비트 부호 있는 정수 범위 검사
         if not -(2**63) <= number <= 2**63 - 1:
             return None
 
