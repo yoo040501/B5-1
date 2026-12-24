@@ -6,12 +6,13 @@ from .structures.min_heap import MinHeap
 from functools import wraps
 
 def purge_before(func):
-    @wraps(func)
-    def wrapper(self, *args, **kwargs):
-        self._purge_expired()
-        return func(self, *args, **kwargs)
+	"""명령어 실행 전에 만료된 키를 자동으로 정리하는 데코레이터."""
+	@wraps(func)
+	def wrapper(self, *args, **kwargs):
+		self._purge_expired()
+		return func(self, *args, **kwargs)
 
-    return wrapper
+	return wrapper
 
 class MiniRedis:
 	"""해시맵에 문자열을 저장하고 이중 연결 리스트로 사용 순서를, 최소 힙으로 만료 시각을 관리한다."""
