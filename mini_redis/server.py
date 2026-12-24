@@ -3,7 +3,15 @@ from .entry import Entry
 from .structures.hash_map import HashMap
 from .structures.linked_list import DoublyLinkedList
 from .structures.min_heap import MinHeap
+from functools import wraps
 
+def purge_before(func):
+    @wraps(func)
+    def wrapper(self, *args, **kwargs):
+        self._purge_expired()
+        return func(self, *args, **kwargs)
+
+    return wrapper
 
 class MiniRedis:
 	"""해시맵에 문자열을 저장하고 이중 연결 리스트로 사용 순서를, 최소 힙으로 만료 시각을 관리한다."""
@@ -17,9 +25,9 @@ class MiniRedis:
 		self.maxmemory = 0
 		self.evicted_keys = 0
 
+	@purge_before
 	def set(self, key, value):
 		"""값을 저장하고 최근 사용 순서를 갱신한다. 기존 키를 덮어쓰면 TTL을 해제한다."""
-		self._purge_expired()
 		new_size = self._entry_size(key, value)
 
 		# 단일 항목이 한도를 넘으면 기존 값과 TTL, LRU 순서를 바꾸기 전에 거절한다.
@@ -50,10 +58,10 @@ class MiniRedis:
 		self._evict_if_needed()
 
 		return "OK"
-        
+
+	@purge_before
 	def get(self, key):
 		"""키가 유효하면 LRU 순서를 갱신하고 값을 반환한다. 키가 없으면 None을 반환한다."""
-		self._purge_expired()
 		entry = self.storage.get(key)
 
 		if entry is None:
@@ -77,21 +85,21 @@ class MiniRedis:
 		self.storage.remove(entry.key)
 		return 1
 
+	@purge_before
 	def exists(self, key):
 		"""LRU 순서를 바꾸지 않고 유효한 키가 있으면 1, 없으면 0을 반환한다."""
-		self._purge_expired()
 		if self.storage.contains(key):
 			return 1
 		return 0
 
+	@purge_before
 	def dbsize(self):
 		"""만료된 키를 정리한 뒤 남은 키 수를 반환한다."""
-		self._purge_expired()
 		return self.storage.size()
 
+	@purge_before
 	def keys(self):
 		"""만료된 키를 제외한 전체 키 목록을 반환한다."""
-		self._purge_expired()
 		return self.storage.keys()
 	
 	def _entry_size(self, key, value):
@@ -107,9 +115,9 @@ class MiniRedis:
 			# DEL이나 TTL 만료는 이 횟수에 포함하지 않는다.
 			self.evicted_keys += 1
 
+	@purge_before
 	def config_set_maxmemory(self, size):
 		"""바이트 단위의 제한을 즉시 적용한다. 0은 무제한을 의미한다."""
-		self._purge_expired()
 		if size < 0:
 			return "(error) ERR value is not an integer or out of range"
 
@@ -118,18 +126,18 @@ class MiniRedis:
 
 		return "OK"
 
+	@purge_before
 	def info_memory(self):
 		"""만료 항목을 정리한 뒤 현재 사용량, 메모리 제한, 누적 LRU 제거 횟수를 반환한다."""
-		self._purge_expired()
 		return (
 			f"used_memory:{self.used_memory}\n"
 			f"maxmemory:{self.maxmemory}\n"
 			f"evicted_keys:{self.evicted_keys}"
 		)
 
+	@purge_before
 	def expire(self, key, seconds):
 		"""키가 있으면 TTL을 설정하고 1을 반환한다. 0초 이하는 즉시 삭제하며, 없는 키는 0을 반환한다."""
-		self._purge_expired()
 
 		entry = self.storage.get(key)
 
@@ -148,9 +156,9 @@ class MiniRedis:
 
 		return 1
 
+	@purge_before
 	def delete(self, key):
 		"""만료된 키를 먼저 정리하고 요청한 키를 삭제하면 1, 없으면 0을 반환한다."""
-		self._purge_expired()
 		return self._delete_entry(key)
 
 	def _purge_expired(self):
